@@ -1,0 +1,216 @@
+<Window
+    x:Class="App1.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    Title="Pixel Art Restorer Pro">
+
+    <Grid Background="#101010" RequestedTheme="Dark">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="400"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Background="#181818">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="PIXEL ART RESTORER PRO" FontWeight="Bold" Foreground="White" FontSize="18" Margin="15,15,15,10"/>
+
+            <Pivot Grid.Row="1">
+                <PivotItem Header="Grid">
+                    <ScrollViewer Padding="10">
+                        <StackPanel Spacing="10">
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Source Image" FontWeight="SemiBold" Foreground="#ccc"/>
+                                <Button Content="Load Image" Click="BtnLoad_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Save Result" Click="BtnSave_Click" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Grid Configuration" FontWeight="SemiBold" Foreground="#87cefa"/>
+                                <Button Content="Auto-Detect Grid (FFT)" Click="BtnAutoDetect_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Auto-Detect Offset" Click="BtnAutoOffset_Click" HorizontalAlignment="Stretch"/>
+                                <Grid ColumnDefinitions="*,*">
+                                    <NumberBox x:Name="NbCellW" Header="Cell W" Value="8" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" Margin="0,0,2,0"/>
+                                    <NumberBox x:Name="NbCellH" Header="Cell H" Value="8" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" Grid.Column="1" Margin="2,0,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*">
+                                    <NumberBox x:Name="NbOffsetX" Header="Offset X" Value="0" Minimum="0" Maximum="100" SpinButtonPlacementMode="Inline" Margin="0,0,2,0"/>
+                                    <NumberBox x:Name="NbOffsetY" Header="Offset Y" Value="0" Minimum="0" Maximum="100" SpinButtonPlacementMode="Inline" Grid.Column="1" Margin="2,0,0,0"/>
+                                </Grid>
+                                <CheckBox x:Name="ChkShowGrid" Content="Show Grid Overlay" IsChecked="False" Click="ChkShowGrid_Click"/>
+                                <Slider x:Name="SlMergeThreshold" Header="Merge Threshold (0=off)" Minimum="0" Maximum="100" Value="25"/>
+                            </StackPanel>
+
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Sampling Method" FontWeight="SemiBold" Foreground="#87cefa"/>
+                                <ComboBox x:Name="CbMethod" SelectedIndex="0" HorizontalAlignment="Stretch">
+                                    <ComboBoxItem Content="Median (Best for anti-aliased)"/>
+                                    <ComboBoxItem Content="Mode (Most common color)"/>
+                                    <ComboBoxItem Content="Mean (Average)"/>
+                                    <ComboBoxItem Content="Center (Single pixel)"/>
+                                </ComboBox>
+                                <Button Content="Process Restoration" Click="BtnProcess_Click" HorizontalAlignment="Stretch" Background="#404080" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+
+                <PivotItem Header="Chroma">
+                    <ScrollViewer Padding="10">
+                        <StackPanel Spacing="10">
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <Grid>
+                                    <TextBlock Text="Chroma Key" FontWeight="SemiBold" Foreground="#ff69b4"/>
+                                    <CheckBox x:Name="ChkTransEnabled" Content="Enable" IsChecked="False" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <ColorPicker x:Name="CpTrans" Color="#FF00FF" IsColorSpectrumVisible="False" IsColorChannelTextInputVisible="False" IsHexInputVisible="True" IsAlphaEnabled="False" Width="340" ColorChanged="CpTrans_ColorChanged"/>
+                                <ComboBox x:Name="CbChromaMode" Header="Distance Mode" SelectedIndex="0" HorizontalAlignment="Stretch">
+                                    <ComboBoxItem Content="RGB Euclidean"/>
+                                    <ComboBoxItem Content="HSV (Hue Priority)"/>
+                                    <ComboBoxItem Content="YUV (Broadcast)"/>
+                                </ComboBox>
+                                <Slider x:Name="SlTransTol" Header="Tolerance" Minimum="0" Maximum="255" Value="30"/>
+                                <Slider x:Name="SlSoftEdge" Header="Soft Edge Feather" Minimum="0" Maximum="100" Value="0"/>
+                            </StackPanel>
+
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Edge Treatment" FontWeight="SemiBold" Foreground="#ff69b4"/>
+                                <Slider x:Name="SlEdgeExpand" Header="Expand Transparency (px)" Minimum="0" Maximum="10" Value="0" StepFrequency="1"/>
+                                <Slider x:Name="SlEdgeRadius" Header="Effect Radius (px)" Minimum="1" Maximum="50" Value="10" StepFrequency="1"/>
+                                <Slider x:Name="SlEdgeDesaturate" Header="Edge Desaturation %" Minimum="0" Maximum="100" Value="0"/>
+                                <Slider x:Name="SlEdgeDarken" Header="Edge Darkening %" Minimum="0" Maximum="100" Value="0"/>
+                                <Slider x:Name="SlDespill" Header="Color Despill %" Minimum="0" Maximum="100" Value="0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+
+                <PivotItem Header="Palette">
+                    <ScrollViewer Padding="10">
+                        <StackPanel Spacing="10">
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Palette Management" FontWeight="SemiBold" Foreground="#90ee90"/>
+                                <Button Content="Load Palette (BAP/PSP)" Click="BtnLoadPalette_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Save Palette as BAP" Click="BtnSavePaletteBap_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Save Palette as PSP" Click="BtnSavePalettePsp_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Extract from Result" Click="BtnExtractPalette_Click" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="TxtPaletteInfo" Text="No palette loaded" FontSize="11" Foreground="Gray" TextWrapping="Wrap"/>
+                            </StackPanel>
+
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <Grid>
+                                    <TextBlock Text="Palette Quantization" FontWeight="SemiBold" Foreground="#90ee90"/>
+                                    <CheckBox x:Name="ChkQuantEnabled" Content="Enable" IsChecked="False" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <ComboBox x:Name="CbColorSpace" Header="Color Space" SelectedIndex="1" HorizontalAlignment="Stretch">
+                                    <ComboBoxItem Content="RGB (Direct)"/>
+                                    <ComboBoxItem Content="LAB (Perceptual)"/>
+                                    <ComboBoxItem Content="HSV (Hue Priority)"/>
+                                    <ComboBoxItem Content="YUV (Luma Priority)"/>
+                                </ComboBox>
+
+                                <Slider x:Name="SlMatchTolerance" Header="Match Tolerance" Minimum="0" Maximum="100" Value="100"/>
+                                <TextBlock Text="Lower = stricter, may leave unmatched colors" FontSize="10" Foreground="Gray"/>
+
+                                <Slider x:Name="SlHueWeight" Header="Hue Weight" Minimum="0" Maximum="200" Value="100"/>
+                                <Slider x:Name="SlSatWeight" Header="Saturation Weight" Minimum="0" Maximum="200" Value="100"/>
+                                <Slider x:Name="SlLumWeight" Header="Luminance Weight" Minimum="0" Maximum="200" Value="100"/>
+
+                                <ComboBox x:Name="CbFallback" Header="Unmatched Color Handling" SelectedIndex="0" HorizontalAlignment="Stretch">
+                                    <ComboBoxItem Content="Use Nearest Anyway"/>
+                                    <ComboBoxItem Content="Keep Original"/>
+                                    <ComboBoxItem Content="Make Transparent"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+
+                <PivotItem Header="Swap">
+                    <ScrollViewer Padding="10">
+                        <StackPanel Spacing="10">
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Color Swap Groups" FontWeight="SemiBold" Foreground="#ffa500"/>
+                                <Button Content="Load Color Groups (INI)" Click="BtnLoadColorGroups_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Save Color Groups" Click="BtnSaveColorGroups_Click" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="TxtSwapInfo" Text="No groups loaded" FontSize="11" Foreground="Gray"/>
+                            </StackPanel>
+
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Apply Swap to Group" FontWeight="SemiBold" Foreground="#ffa500"/>
+                                <ComboBox x:Name="CbSwapGroup" Header="Color Group" HorizontalAlignment="Stretch" SelectionChanged="OnSwapGroupChanged"/>
+
+                                <Slider x:Name="SlHueShift" Header="Hue Shift" Minimum="0" Maximum="360" Value="0"/>
+                                <Slider x:Name="SlSatMult" Header="Saturation %" Minimum="0" Maximum="200" Value="100"/>
+                                <Slider x:Name="SlValMult" Header="Brightness %" Minimum="0" Maximum="200" Value="100"/>
+
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <Button Content="Apply" Click="BtnApplySwap_Click"/>
+                                    <Button Content="Randomize Group" Click="BtnRandomizeSwap_Click"/>
+                                    <Button Content="Reset Group" Click="BtnResetSwap_Click"/>
+                                </StackPanel>
+                                <Button Content="Export Palette" Click="BtnExportSwappedPalette_Click" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+
+                <PivotItem Header="AI">
+                    <ScrollViewer Padding="10">
+                        <StackPanel Spacing="10">
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Step 1: Prepare for AI" FontWeight="SemiBold" Foreground="#dda0dd"/>
+                                <Button Content="Load Original Sprite" Click="BtnAiLoadSource_Click" HorizontalAlignment="Stretch"/>
+                                <ColorPicker x:Name="CpAiBg" Color="#808080" IsColorSpectrumVisible="False" IsHexInputVisible="True" IsAlphaEnabled="False" Width="340"/>
+                                <Button Content="Generate Distinct Palette" Click="BtnAiGenerate_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Export Flattened Image" Click="BtnAiExport_Click" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="TxtAiStatus1" Text="Load original sprite" FontSize="11" Foreground="Gray"/>
+                            </StackPanel>
+
+                            <StackPanel Background="#252525" Padding="10" CornerRadius="4" Spacing="8">
+                                <TextBlock Text="Step 2: Recover Colors" FontWeight="SemiBold" Foreground="#dda0dd"/>
+                                <Button Content="Load AI Result" Click="BtnAiLoadResult_Click" HorizontalAlignment="Stretch"/>
+                                <CheckBox x:Name="ChkAiArtifacts" Content="Clean AI Artifacts" IsChecked="True"/>
+                                <Button Content="Recover Original Colors" Click="BtnAiRecover_Click" HorizontalAlignment="Stretch"/>
+                                <Button Content="Save Recovered" Click="BtnAiSave_Click" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="TxtAiStatus2" Text="Load AI result" FontSize="11" Foreground="Gray"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+            </Pivot>
+
+            <StackPanel Grid.Row="2" Background="#202020" Padding="10">
+                <ProgressBar x:Name="Progress" Visibility="Collapsed" IsIndeterminate="True"/>
+                <TextBlock x:Name="TxtStats" Text="Load an image to begin" Foreground="Gray" FontSize="11"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Column="1" Background="#050505">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <canvas:CanvasControl x:Name="CanvasSource" CreateResources="Canvas_CreateResources" Draw="Canvas_Draw" 
+                    PointerPressed="Canvas_PointerPressed" PointerMoved="Canvas_PointerMoved" PointerReleased="Canvas_PointerReleased" PointerWheelChanged="Canvas_PointerWheelChanged"/>
+                <Border Background="#80000000" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="6,3" Margin="5">
+                    <TextBlock Text="SOURCE" FontSize="10" Foreground="#888"/>
+                </Border>
+            </Grid>
+            <Grid Grid.Column="1">
+                <canvas:CanvasControl x:Name="CanvasResult" CreateResources="Canvas_CreateResources" Draw="Canvas_Draw"
+                    PointerPressed="Canvas_PointerPressed" PointerMoved="Canvas_PointerMoved" PointerReleased="Canvas_PointerReleased" PointerWheelChanged="Canvas_PointerWheelChanged"/>
+                <Border Background="#80000000" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="6,3" Margin="5">
+                    <TextBlock Text="RESULT" FontSize="10" Foreground="#888"/>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
